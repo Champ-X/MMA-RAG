@@ -162,7 +162,7 @@ skills/mma-rag/scripts/mma-rag search --query "When is rollback required?" --kb-
 skills/mma-rag/scripts/mma-rag ask --query "Summarize the rollback procedure" --kb-id KB_ID --agent-mode auto
 ```
 
-`ask --agent-mode` accepts `direct`, `auto`, or `agent`. See the [knowledge-base CLI reference](skills/mma-rag/references/cli-reference.md) for the full command list.
+`ask --agent-mode` accepts `direct`, `auto`, or `agent`. For a multi-step Pi investigation, submit it with `pi start`, then read the run with `pi status` and `pi evidence`. The guide includes cross-library file selection and credentials for protected instances. [Knowledge CLI reference](skills/mma-rag/references/cli-reference.md)
 
 ## Architecture
 

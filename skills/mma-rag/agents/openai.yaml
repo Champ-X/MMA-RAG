@@ -1,4 +1,4 @@
 interface:
-  display_name: "MMA-RAG Local Knowledge"
-  short_description: "Use local MMA-RAG through a deterministic CLI"
-  default_prompt: "Use $mma-rag to upload local multimodal files and search the indexed evidence."
+  display_name: "Tessmora Knowledge"
+  short_description: "Search multimodal evidence and run Pi research"
+  default_prompt: "Use $mma-rag to find evidence in my Tessmora workspace and cite the original sources."

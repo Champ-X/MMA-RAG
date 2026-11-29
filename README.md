@@ -162,7 +162,7 @@ skills/mma-rag/scripts/mma-rag search --query "什么情况下必须回滚？" -
 skills/mma-rag/scripts/mma-rag ask --query "总结回滚流程" --kb-id KB_ID --agent-mode auto
 ```
 
-`ask --agent-mode` 支持 `direct`、`auto` 和 `agent`。更多命令见[知识库 CLI 参考](skills/mma-rag/references/cli-reference.md)。
+`ask --agent-mode` 支持 `direct`、`auto` 和 `agent`。需要 Pi 多步研究时，用 `pi start` 提交，再用 `pi status` 和 `pi evidence` 查看进度及证据。跨库选文件和受保护实例的连接示例见[知识库 CLI 参考](skills/mma-rag/references/cli-reference.md)。
 
 ## 架构
 

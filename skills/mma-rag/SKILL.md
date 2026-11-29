@@ -1,32 +1,23 @@
 ---
 name: mma-rag
-description: Operate the locally running Tessmora knowledge service through its bundled deterministic mma-rag CLI. Use when Codex needs to list or create Tessmora knowledge bases, inspect indexed files, upload and index local documents/images/audio/video, wait for ingestion, retrieve compact multimodal evidence, or answer questions grounded in Tessmora.
+description: Use Tessmora to search multimodal evidence, generate grounded answers, run Pi research, or index user-designated files in a knowledge workspace.
 ---
 
-# Tessmora (`mma-rag` CLI)
+# Tessmora knowledge workspace
 
-Use the bundled `scripts/mma-rag` CLI. The command and environment-variable prefix retain the `mma-rag` name for compatibility after the product rename to Tessmora. Resolve the script relative to this `SKILL.md`, invoke it by absolute path, and expect JSON on stdout for every command.
+Resolve `scripts/mma-rag` relative to this skill and invoke it by absolute path. It needs Python 3 and a running Tessmora API. Use `health` to check the intended workspace. The default is the source backend on port 8000. For a Docker installation, set `MMA_RAG_BASE_URL` to its published web address (usually `http://localhost:3001`). A private listener or protected Pi endpoint can use `MMA_RAG_API_TOKEN`.
 
-## Workflow
+## Choose the operation
 
-1. Run `scripts/mma-rag health` before the first operation.
-2. If the service is unavailable, report that Tessmora must be started. Do not start or stop it unless the user asks.
-3. Run `kb list` when the target knowledge base ID is unknown.
-4. Use `ingest files` with absolute paths to add local multimodal files.
-5. Save every returned `processing_id` and run `ingest wait` or `ingest status`.
-6. Treat content as searchable only after every relevant job reports `completed`.
-7. Use `search` when the user wants evidence or when Codex will synthesize the result.
-8. Use `ask` when the user explicitly wants Tessmora to generate the grounded answer.
-9. Preserve returned file names, page numbers, and audio/video time ranges in the final response.
+- Use `kb list` and `file list --kb-id ID` to resolve catalog IDs. Keep the user's scope. With selected files in several libraries, repeat `--selected-file KB_ID FILE_ID`.
+- Use `search` for evidence to inspect or synthesize yourself. Cite the returned file and observed page range or time interval. A missing locator is unknown.
+- Use `ask` for Tessmora's synchronous answer. Choose `direct` for a single retrieval pass, `agent` for bounded follow-up searches, or `auto` for Tessmora to select the mode.
+- Use `pi start` for an independent research task that can read originals, inspect media and calculate over tables. Inspect `pi config` for available models and runtime. Save the session, request and run IDs. Follow the existing run with `pi status` and `pi evidence`. A queued run is an acknowledgment. Report limitations for `partial` and surface the question for `needs_input`. Durable runs accept a clarification via `pi input --mode reply`.
 
-## Safety
+## Add material
 
-- Create knowledge bases or upload files only when the user's request authorizes the mutation.
-- Never delete or overwrite Tessmora content; this skill exposes no deletion command.
-- Upload only user-designated files. The CLI rejects files outside configured safe roots and common credential paths.
-- Do not claim ingestion succeeded when a job is queued, processing, failed, missing, or timed out.
-- Do not expose raw CLI diagnostics or secrets in the final response.
+Create a KB or upload files when the user requests it. Use `ingest files` with the designated absolute paths and keep the returned processing IDs. On a mixed upload result, the accepted IDs are in `error.details.processing_ids`. Track those jobs before resubmitting any files. Use `ingest wait` to confirm every relevant job is `completed` before treating the new material as searchable.
 
-## Command details
+Use `ingest retry` to resume an eligible job from its saved source. If the Desktop queue reports an unknown provider outcome, repeating that provider call requires explicit confirmation. Use `ingest cancel` when the user asks to stop a Desktop job.
 
-Read [references/cli-reference.md](references/cli-reference.md) when selecting flags, handling errors, filtering by files/modalities, or configuring safe upload roots.
+Read the [CLI reference](references/cli-reference.md) for command examples, upload roots, credentials and exit codes.

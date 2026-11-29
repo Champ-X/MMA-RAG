@@ -14,7 +14,8 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.core.logger import get_logger
 from app.core.llm.jev import JevRequiredError
-from app.core.prompt_language import prompt_language
+from app.core.prompt_language import localized, prompt_language
+from app.core.source_locators import source_locator_fields
 from app.modules.retrieval.service import RetrievalResult, RetrievalService
 
 
@@ -55,6 +56,7 @@ class EvidenceSource(BaseModel):
     file_path: str = ""
     chunk_index: Optional[int] = None
     page: Optional[int] = None
+    page_end: Optional[int] = None
     start_seconds: Optional[float] = None
     end_seconds: Optional[float] = None
 
@@ -128,14 +130,17 @@ def _evidence_content(
         transcript = str(payload.get("transcript") or "").strip()
         description = str(payload.get("description") or "").strip()
         if transcript and description and transcript != description:
-            return f"转写：{transcript}\n描述：{description}"
+            return localized(f"转写：{transcript}\n描述：{description}",
+                             f"Transcript: {transcript}\nDescription: {description}")
         return transcript or description or str(item.get("content") or "")
     if modality == "video":
         parts: List[str] = []
-        for label, key in (("场景", "scene_summary"), ("画面", "caption"), ("语音", "asr_text")):
+        for label, key in ((localized("场景：", "Scene: "), "scene_summary"),
+                           (localized("画面：", "Visual: "), "caption"),
+                           (localized("语音：", "Speech: "), "asr_text")):
             value = str(payload.get(key) or "").strip()
             if value:
-                parts.append(f"{label}：{value}")
+                parts.append(f"{label}{value}")
         return "\n".join(parts) or str(
             _first_value(item, "content") or _first_value(payload, "description", "caption") or ""
         )
@@ -144,6 +149,7 @@ def _evidence_content(
 
 def serialize_evidence_item(item: Dict[str, Any]) -> EvidenceItem:
     payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+    location = source_locator_fields(payload)
     modality = _infer_modality(item, payload)
     file_path = str(
         _first_value(payload, "file_path", "object_path")
@@ -163,6 +169,8 @@ def serialize_evidence_item(item: Dict[str, Any]) -> EvidenceItem:
     point_id = _first_value(item, "id", "point_id")
     if point_id is None:
         point_id = _first_value(payload, "chunk_id", "file_id") or ""
+    kb_id = location.get("kb_id") or _first_value(payload, "kb_id", "knowledge_base_id")
+    file_id = location.get("file_id") or _first_value(payload, "file_id", "document_id")
 
     return EvidenceItem(
         id=str(point_id),
@@ -170,20 +178,13 @@ def serialize_evidence_item(item: Dict[str, Any]) -> EvidenceItem:
         content=_evidence_content(item, payload, modality),
         score=float(_first_value(item, "final_score", "score") or 0.0),
         source=EvidenceSource(
-            knowledge_base_id=(
-                str(_first_value(payload, "kb_id", "knowledge_base_id"))
-                if _first_value(payload, "kb_id", "knowledge_base_id") is not None
-                else None
-            ),
-            file_id=(
-                str(_first_value(payload, "file_id", "document_id"))
-                if _first_value(payload, "file_id", "document_id") is not None
-                else None
-            ),
+            knowledge_base_id=str(kb_id) if kb_id is not None else None,
+            file_id=str(file_id) if file_id is not None else None,
             file_name=file_name,
             file_path=file_path,
             chunk_index=_as_optional_int(payload.get("chunk_index")),
-            page=_as_optional_int(_first_value(payload, "page", "page_number", "page_index")),
+            page=location.get("page_number"),
+            page_end=location.get("page_end"),
             start_seconds=start_seconds,
             end_seconds=end_seconds,
         ),
