@@ -1,8 +1,8 @@
-import { ensureEnvironment } from './config.js';
+import { readEnvironment } from './config.js';
 import { openBrowser } from './docker.js';
 
 export async function openWorkspace(paths, state, ui, { printUrl = false, setup = false } = {}, deps = {}) {
-  const env = state.mode === 'local' ? await (deps.ensureEnvironment || ensureEnvironment)(paths, state) : {};
+  const env = state.mode === 'local' ? await (deps.readEnvironment || readEnvironment)(paths, { required: true }) : {};
   const url = new URL(setup ? 'setup' : './', `${state.url.replace(/\/$/, '')}/`);
   if (env.TESSMORA_SETUP_TOKEN) url.hash = new URLSearchParams({ setup_token: env.TESSMORA_SETUP_TOKEN }).toString();
   if (printUrl) {

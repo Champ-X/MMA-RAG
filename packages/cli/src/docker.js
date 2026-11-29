@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { homedir, release } from 'node:os';
 import { constants } from 'node:fs';
 import { TessmoraError, redact } from './errors.js';
-import { ensureEnvironment, projectName } from './config.js';
+import { readEnvironment, projectName } from './config.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 let composeCommand;
@@ -158,14 +158,14 @@ export async function composeArgs(paths, state, { build = false, minioBuild = fa
 }
 
 export async function compose(paths, state, args, options = {}) {
-  const env = await ensureEnvironment(paths, state);
+  const env = await readEnvironment(paths, { required: true });
   const prefix = await composeArgs(paths, state, options);
   const [command, commandPrefix] = await resolveCompose();
   return run(command, [...commandPrefix, ...prefix, ...args], { ...options, env: { ...process.env, ...Object.fromEntries(Object.entries(env).map(([key, value]) => [key, String(value)])) }, secrets: await runtimeSecrets(paths, state, env) });
 }
 
 export async function runtimeSecrets(paths, state, env) {
-  env ||= await ensureEnvironment(paths, state);
+  env ||= await readEnvironment(paths, { required: true });
   let credentials = [];
   try { credentials = Object.values(JSON.parse(await readFile(join(state.dataDir, 'state', 'setup.json'), 'utf8')).credentials || {}); } catch { /* API may not have saved a configuration yet. */ }
   return [env.TESSMORA_SETUP_TOKEN, env.TESSMORA_MINIO_PASSWORD, ...credentials].filter(value => typeof value === 'string' && value);

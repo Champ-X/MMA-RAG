@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
+import manifest from '../package.json' with { type: 'json' };
 import { locations } from '../src/config.js';
 import { execute } from '../src/commands.js';
 import { createUI } from '../src/ui.js';
@@ -65,7 +66,7 @@ try {
   json = Boolean(options.json);
   format = commandFormatter(options);
   if (options.help) process.stdout.write(brandBanner() + format(HELP));
-  else if (options.version) process.stdout.write(json ? '{"version":"0.1.0"}\n' : '0.1.0\n');
+  else if (options.version) process.stdout.write((json ? JSON.stringify({ version: manifest.version }) : manifest.version) + '\n');
   else {
     if (positionals.length > 1) throw new TessmoraError('INVALID_ARGUMENTS', '每次只能运行一个命令。', '运行 tessmora --help 查看用法。');
     const command = positionals[0];

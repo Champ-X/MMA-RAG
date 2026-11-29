@@ -51,26 +51,25 @@ export function dotenvValue(value) {
   return `'${text.replaceAll("'", "\\'")}'`;
 }
 
-export async function readEnvironment(paths) {
+export async function readEnvironment(paths, { required = false } = {}) {
+  const env = {};
   try {
-    const env = {};
     const text = await readFile(paths.env, 'utf8');
     for (const line of text.split('\n')) {
       const match = /^([A-Z_]+)='(.*)'$/.exec(line);
       if (match) env[match[1]] = match[2].replace(/\\'/g, "'");
     }
-    return env;
   } catch (error) {
-    if (error.code === 'ENOENT') return {};
-    throw error;
+    if (error.code !== 'ENOENT') throw error;
   }
+  if (required && (!env.TESSMORA_SETUP_TOKEN || !env.TESSMORA_MINIO_USER || !env.TESSMORA_MINIO_PASSWORD)) {
+    throw new TessmoraError('RUNTIME_ENV_MISSING', '已有实例缺少私有运行配置。', `请从备份恢复 ${paths.env}。`);
+  }
+  return env;
 }
 
 export async function ensureEnvironment(paths, state) {
-  const previous = await readEnvironment(paths);
-  if (state.mode === 'local' && (state.step >= 3 || state.runtimeCreated) && (!previous.TESSMORA_SETUP_TOKEN || !previous.TESSMORA_MINIO_USER || !previous.TESSMORA_MINIO_PASSWORD)) {
-    throw new TessmoraError('RUNTIME_ENV_MISSING', '已有实例的私有运行配置丢失，未重新生成存储凭证。', `请从备份恢复 ${paths.env}；已有数据保持不变。`);
-  }
+  const previous = await readEnvironment(paths, { required: state.mode === 'local' && (state.step >= 3 || state.runtimeCreated) });
   const env = {
     ...previous,
     TESSMORA_DATA_DIR: process.platform === 'win32' ? state.dataDir.replaceAll('\\', '/') : state.dataDir,

@@ -6,7 +6,7 @@ function fixture() {
   const notices = [], links = [], opened = [];
   return { notices, links, opened, state: { mode: 'local', url: 'http://localhost:3001' },
     ui: { warn: value => notices.push(value), connectionLink: value => links.push(value) },
-    deps: { ensureEnvironment: async () => ({ TESSMORA_SETUP_TOKEN: 'private-test-token' }),
+    deps: { readEnvironment: async () => ({ TESSMORA_SETUP_TOKEN: 'private-test-token' }),
       openBrowser: async url => { opened.push(url); return false; } } };
 }
 test('browser handoff failure explains a usable authenticated fallback without disclosing secrets', async () => {
@@ -27,6 +27,6 @@ test('explicit print-url hands off one complete link and does not launch a brows
 test('remote connection never loads local credentials', async () => {
   const f = fixture();
   await openWorkspace({}, { mode: 'remote', url: 'https://example.test' }, f.ui, { printUrl: true },
-    { ...f.deps, ensureEnvironment: () => assert.fail('remote must not load secrets') });
+    { ...f.deps, readEnvironment: () => assert.fail('remote must not load secrets') });
   assert.deepEqual(f.links, ['https://example.test/']);
 });

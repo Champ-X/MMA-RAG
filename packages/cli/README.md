@@ -37,7 +37,7 @@ tessmora setup --source "$PWD"
 | `tessmora start` | 启动本实例并打开网页。无桌面环境可加 `--no-open`。 |
 | `tessmora open` | 在浏览器中重新连接工作区。 |
 | `tessmora open --print-url` | 向当前终端显示私有连接链接，适用于 WSL 或无桌面环境。 |
-| `tessmora status` | 查看容器、服务和模型准备状态。 |
+| `tessmora status` | 查看容器、服务和模型准备状态。本机实例有容器缺失、未就绪或无法查询时返回非零退出码。 |
 | `tessmora doctor` | 检查 Docker、目录、容器、HTTP 和存储连通性。 |
 | `tessmora logs --service backend --tail 100` | 读取后端日志。加 `--follow` 可持续查看。 |
 | `tessmora configure` | 调整端口、模型能力或凭证。 |

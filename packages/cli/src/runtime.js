@@ -43,8 +43,8 @@ export async function startRuntime(paths, state, { rebuild = false, onProgress =
     await stage('check', async () => {
       await operations.dockerCheck();
       await operations.claimDataDir(paths, state);
-      await operations.validatePorts(paths, state);
       env = await operations.ensureEnvironment(paths, state);
+      await operations.validatePorts(paths, state);
       // Read effective images without logging the resolved config (it contains secrets).
       const config = JSON.parse(await operations.compose(paths, state, ['config', '--format', 'json']));
       serviceImages = Object.fromEntries(Object.entries(config.services).map(([name, service]) => [name, service.image]));

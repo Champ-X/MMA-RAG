@@ -52,10 +52,21 @@ export async function execute(command, paths, options, ui) {
     return { success: true, stopped: true, dataDir: state.dataDir };
   }
   if (command === 'status') {
-    let status, error;
-    try { status = await readiness(state.url); } catch (cause) { error = publicError(cause); }
-    const runtime = state.mode === 'local' ? await containers(paths, state).catch(() => []) : [];
-    const result = { success: !error, mode: state.mode, url: state.url, stage: state.stage, dataDir: state.dataDir, ...(status ? { setup: status.setup } : { error }), containers: runtime.map(({ Service, State, Health }) => ({ service: Service, state: State, health: Health })) };
+    const [application, runtime] = await Promise.allSettled([
+      readiness(state.url),
+      state.mode === 'local' ? containers(paths, state, { timeout: 8000 }) : [],
+    ]);
+    const status = application.value;
+    const rows = (runtime.value || []).map(({ Service, State, Health }) => ({ service: Service, state: State, health: Health }));
+    let error;
+    if (application.status === 'rejected') error = publicError(application.reason);
+    else if (runtime.status === 'rejected') error = publicError(runtime.reason);
+    else if (state.mode === 'local') {
+      const unready = runtimeServices.filter(name => !rows.some(row => row.service === name && serviceReady(row)));
+      if (unready.length) error = { code: 'CONTAINERS_NOT_RUNNING', message: `服务尚未就绪：${unready.join('、')}`, hint: '运行 tessmora doctor 查看诊断。' };
+    }
+    const result = { success: !error, mode: state.mode, url: state.url, stage: state.stage, dataDir: state.dataDir,
+      ...(status && { setup: status.setup }), ...(error && { error }), containers: rows };
     if (!options.json) {
       const check = (value) => value ? '✓' : '○';
       ui.card('运行状态', [
@@ -68,8 +79,9 @@ export async function execute(command, paths, options, ui) {
           `${check(status.setup.configured)} 模型凭证  ${status.setup.configured ? '已配置' : '待配置'}`,
           `${check(status.setup.tested)} 连接测试  ${status.setup.tested ? '已通过' : '待验证'}`,
           `${check(status.setup.prepared)} 本地模型  ${status.setup.prepared ? '已就绪' : status.setup.progress?.state === 'running' ? '准备中' : '待准备'}`,
-        ] : [`○ ${error.message}`]),
-        ...(result.containers.length ? ['', ...result.containers.map((row) => `${row.state === 'running' && row.health !== 'unhealthy' ? '✓' : '○'} ${row.service.padEnd(10)} ${row.health || row.state}`)] : []),
+        ] : []),
+        ...(error ? [`○ ${error.message}`] : []),
+        ...(rows.length ? ['', ...rows.map((row) => `${serviceReady(row) ? '✓' : '○'} ${row.service.padEnd(10)} ${row.health || row.state}`)] : []),
         '',
         error ? '下一步  tessmora start / tessmora doctor' : status.setup.setup_required ? '下一步  tessmora setup' : '打开网页  tessmora open',
       ]);
